@@ -1,4 +1,4 @@
-var CACHE = "khatma-v2";
+var CACHE = "khatma-v3";
 var ASSETS = ["./", "./index.html", "./app.js", "./manifest.json",
   "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png"];
 
@@ -24,7 +24,7 @@ self.addEventListener("fetch", function (e) {
   if (isShell) {
     // الشبكة أولًا حتى تصل التحديثات، ثم الذاكرة عند انقطاع الاتصال
     e.respondWith(
-      fetch(req).then(function (res) {
+      fetch(req, { cache: "no-store" }).then(function (res) {
         if (res && res.status === 200) {
           var copy = res.clone();
           caches.open(CACHE).then(function (c) { c.put(req, copy); }).catch(function () {});
