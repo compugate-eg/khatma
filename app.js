@@ -67,7 +67,7 @@
     out.totalJuz = (isFinite(tj) && tj >= 1 && tj <= 60) ? tj : 30;
     if (s && isISODate(s.startDate)) out.startDate = s.startDate;
     var rp = s && s.reader ? Math.round(Number(s.reader.page)) : NaN;
-    if (isFinite(rp) && rp >= 1) out.reader = { page: Math.min(out.totalPages, rp) };
+    if (isFinite(rp) && rp >= 1) out.reader = { page: Math.min(604, rp) };
     if (s && s.logs && typeof s.logs === "object") {
       Object.keys(s.logs).forEach(function (k) {
         if (!isISODate(k)) return;
@@ -517,6 +517,7 @@
   }
 
   /* ---------- mushaf reader ---------- */
+  var MUSHAF_PAGES = 604;
   var API_BASE = "https://api.alquran.cloud/v1/page/";
   var EDITION = "quran-uthmani";
   var PKEY = "khatma.p.";
@@ -566,14 +567,15 @@
     html += '<div class="rdr-src">النص: مشروع تنزيل Tanzil.net عبر api.alquran.cloud · الرسم العثماني</div>';
     el("rdrBody").innerHTML = html;
     el("rdrPrev").disabled = n <= 1;
-    el("rdrNext").disabled = n >= state.totalPages;
+    el("rdrNext").disabled = n >= MUSHAF_PAGES;
   }
 
   function drawPage(n) {
     readerPage = n;
     el("rdrMeta").textContent = "صفحة " + fmt(n);
     var c = compute(state, localISO(new Date()));
-    el("rdrPortion").textContent = c.done ? "" : "ورد اليوم: من صفحة " + fmt(c.from) + " إلى صفحة " + fmt(c.to);
+    el("rdrPortion").textContent = (c.done ? "" : "ورد اليوم: من صفحة " + fmt(c.from) + " إلى صفحة " + fmt(c.to)) +
+      (state.totalPages === MUSHAF_PAGES ? "" : " · تُحتسب الصفحات بنسبة صفحات نسختك");
     window.scrollTo(0, 0);
     var cached = cacheGet(n);
     if (cached) { paintPage(n, cached); return; }
@@ -599,7 +601,7 @@
     var c = compute(state, localISO(new Date()));
     var n = Math.round(Number(page));
     if (!isFinite(n) || n < 1) n = state.reader && state.reader.page ? state.reader.page : c.from;
-    n = Math.max(1, Math.min(state.totalPages, n));
+    n = Math.max(1, Math.min(MUSHAF_PAGES, n));
     el("app").hidden = true;
     el("setup").hidden = true;
     el("reader").hidden = false;
@@ -615,13 +617,14 @@
   }
   function saveStop() {
     if (!readerPage || !state) return;
-    var p = Math.max(1, Math.min(state.totalPages, readerPage));
+    var p = Math.max(1, Math.min(MUSHAF_PAGES, readerPage));
     var today = localISO(new Date());
     var cur = state.logs[today] || 0;
     var others = totalRead(state) - cur;
     if (!state.reader) state.reader = {};
     state.reader.page = p;
-    var need = p - others;
+    var mapped = state.totalPages === MUSHAF_PAGES ? p : Math.round(p * state.totalPages / MUSHAF_PAGES);
+    var need = mapped - others;
     if (need > cur) {
       state.logs[today] = need;
       saveState();
@@ -647,20 +650,21 @@
   });
   el("rdrBack").addEventListener("click", function () { closeReader(false); });
   el("rdrPrev").addEventListener("click", function () { if (readerPage > 1) drawPage(readerPage - 1); });
-  el("rdrNext").addEventListener("click", function () { if (readerPage < state.totalPages) drawPage(readerPage + 1); });
+  el("rdrNext").addEventListener("click", function () { if (readerPage < MUSHAF_PAGES) drawPage(readerPage + 1); });
   el("rdrStop").addEventListener("click", saveStop);
   el("btnJump").addEventListener("click", function () {
     var f = el("jumpForm");
     f.hidden = !f.hidden;
     if (!f.hidden) {
       el("jumpPage").value = state.reader && state.reader.page ? state.reader.page : "";
+      el("jumpPage").max = String(MUSHAF_PAGES);
       try { el("jumpPage").focus(); } catch (e) {}
     }
   });
   el("jumpForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
     var v = Math.round(Number(el("jumpPage").value));
-    if (!isFinite(v) || v < 1 || v > state.totalPages) { toast("أدخل رقم صفحة بين ١ و " + fmt(state.totalPages)); return; }
+    if (!isFinite(v) || v < 1 || v > MUSHAF_PAGES) { toast("أدخل رقم صفحة بين ١ و " + fmt(MUSHAF_PAGES)); return; }
     el("jumpForm").hidden = true;
     openReader(v);
   });
