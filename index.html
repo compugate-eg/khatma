@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f6f2e9">
+<meta name="description" content="متابعة ورد القرآن اليومي وخطة الختمة، بدون حساب وبدون إنترنت.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ختمة">
+<title>ختمة القرآن</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  :root{
+    --bg:#f6f2e9; --card:#fffdf8; --ink:#241f18; --muted:#726a5b;
+    --green:#1f5b46; --green-soft:#e8f0ea; --line:#e6dece; --track:#ece4d5;
+    --amber:#8a6a2f;
+  }
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"SF Arabic","Geeza Pro","Segoe UI",Tahoma,"Noto Naskh Arabic","Noto Sans Arabic",Arial,sans-serif;
+    font-size:16px; line-height:1.65; -webkit-text-size-adjust:100%;
+    padding:22px 16px calc(30px + env(safe-area-inset-bottom));
+    overflow-x:hidden;
+  }
+  .wrap{max-width:520px;margin:0 auto}
+  .top{text-align:center;padding:8px 0 20px}
+  .top h1{margin:0;font-size:23px;font-weight:700;letter-spacing:-0.2px}
+  .top .sub{margin:4px 0 0;color:var(--muted);font-size:13.5px}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:20px;
+    padding:20px 18px;margin:0 0 14px;
+  }
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .kicker{color:var(--muted);font-size:13px;font-weight:600}
+  .pill{
+    background:var(--green-soft);color:var(--green);font-size:12.5px;font-weight:600;
+    padding:3px 10px;border-radius:999px;white-space:nowrap;
+  }
+  .figure{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .big{
+    font-size:48px;line-height:1.05;font-weight:700;letter-spacing:-1px;
+    font-feature-settings:"tnum" 1;
+  }
+  .unit{color:var(--muted);font-size:14px}
+  .unit b{color:var(--ink);font-weight:700}
+  .bar{height:12px;border-radius:999px;background:var(--track);overflow:hidden;margin:14px 0 8px}
+  .bar-fill{height:100%;width:0;background:var(--green);border-radius:999px;transition:width .45s ease}
+  .meta{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:13px}
+  .range{color:var(--muted);font-size:14px;margin-top:2px}
+  .btn{
+    display:block;width:100%;border:1px solid transparent;border-radius:16px;
+    font-family:inherit;font-size:17px;font-weight:600;padding:16px 14px;
+    cursor:pointer;background:none;color:var(--ink);line-height:1.3;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .btn.primary{background:var(--green);color:#fff;font-size:18px;padding:19px 14px}
+  .btn.primary:active{background:#174535}
+  .btn.ghost{background:transparent;border-color:var(--line);color:var(--ink);font-size:15.5px;font-weight:500;padding:13px}
+  .btn.ghost:active{background:#f2ece0}
+  .btn.danger{color:#8c3a2e}
+  .link{
+    background:none;border:none;font-family:inherit;font-size:14px;color:var(--green);
+    font-weight:600;cursor:pointer;padding:4px 2px;text-decoration:underline;text-underline-offset:3px;
+  }
+  .done-strip{
+    display:flex;align-items:center;gap:8px;background:var(--green-soft);color:var(--green);
+    border-radius:14px;padding:13px 14px;font-weight:600;font-size:15.5px;margin-top:4px;
+  }
+  .done-strip .check{
+    width:22px;height:22px;border-radius:999px;background:var(--green);color:#fff;
+    display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:0 0 auto;
+  }
+  .done-strip .grow{flex:1 1 auto}
+  .done-strip .link{color:var(--green)}
+  .stat{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+  .stat:first-of-type{border-top:none;padding-top:0}
+  .stat:last-of-type{padding-bottom:0}
+  .stat-k{color:var(--muted);font-size:13.5px;flex:0 0 auto}
+  .stat-v{font-size:15.5px;font-weight:600;text-align:left}
+  .stat-v small{display:block;font-weight:400;font-size:12.5px;color:var(--muted);margin-top:1px}
+  .plan-text{margin:0;font-size:14.5px;color:var(--ink)}
+  .plan-text .muted{color:var(--muted)}
+  .hint{color:var(--muted);font-size:13px;margin:10px 0 0;line-height:1.6}
+  .hint.center{text-align:center}
+  .hint.warn{color:var(--amber)}
+  .loglist{list-style:none;margin:12px 0 0;padding:0}
+  .logrow{
+    display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+    padding:11px 2px;border-top:1px solid var(--line);font-size:14.5px;cursor:pointer;
+  }
+  .logrow:first-child{border-top:none}
+  .logrow .d{color:var(--ink)}
+  .logrow .d .wd{color:var(--muted);font-size:12.5px;margin-inline-start:6px}
+  .logrow .p{font-weight:600;white-space:nowrap}
+  .logrow.today .d{font-weight:700}
+  .logrow:active{background:#f7f2e7}
+  .empty{color:var(--muted);font-size:14px;padding:8px 0 2px}
+  /* setup */
+  .field{margin:0 0 14px}
+  .label{display:block;font-size:13.5px;color:var(--muted);font-weight:600;margin-bottom:7px}
+  .seg{display:flex;flex-direction:column;gap:8px}
+  .seg-btn{
+    font-family:inherit;font-size:15px;font-weight:500;text-align:right;
+    padding:13px 14px;border-radius:14px;border:1px solid var(--line);
+    background:#fffdf8;color:var(--ink);cursor:pointer;
+  }
+  .seg-btn.is-on{border-color:var(--green);background:var(--green-soft);color:var(--green);font-weight:600}
+  .input{
+    width:100%;font-family:inherit;font-size:17px;padding:13px 14px;
+    border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);
+    -webkit-appearance:none;appearance:none;
+  }
+  .input:focus{outline:2px solid var(--green);outline-offset:1px}
+  .input.big{font-size:22px;font-weight:700;text-align:center;letter-spacing:1px}
+  .row2{display:flex;gap:10px}
+  .row2 .field{flex:1 1 0;min-width:0}
+  .adv{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+  .adv summary{font-size:13.5px;color:var(--green);font-weight:600;cursor:pointer;list-style:none;padding:2px 0}
+  .adv summary::-webkit-details-marker{display:none}
+  .adv summary::before{content:"+ ";font-weight:700}
+  .adv[open] summary::before{content:"− "}
+  .adv .field{margin-top:14px}
+  .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:18px}
+  .toast{
+    position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);
+    background:var(--ink);color:#fff;font-size:14px;padding:10px 18px;border-radius:999px;
+    opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:50;
+    max-width:90vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (prefers-reduced-motion:reduce){.bar-fill,.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>ختمة القرآن</h1>
+    <p class="sub">متابعة هادئة لوردك اليومي</p>
+  </header>
+
+  <main id="setup" hidden>
+    <form id="setupForm" class="card" novalidate>
+      <div class="field">
+        <span class="label">كيف تريد أن تكون الخطة؟</span>
+        <div class="seg" id="modeGroup">
+          <button type="button" class="seg-btn is-on" data-mode="perDay">صفحات في اليوم</button>
+          <button type="button" class="seg-btn" data-mode="inDays">أن أختم في عدد من الأيام</button>
+          <button type="button" class="seg-btn" data-mode="juz">بالأجزاء</button>
+        </div>
+      </div>
+      <div class="field">
+        <label class="label" for="amount" id="amountLabel">عدد الصفحات في اليوم</label>
+        <input id="amount" class="input big" type="number" inputmode="numeric" min="1" max="2000" step="1" value="20">
+      </div>
+      <p class="hint" id="setupPreview"></p>
+      <details class="adv" id="advBox">
+        <summary>إعدادات المصحف</summary>
+        <div class="row2">
+          <div class="field">
+            <label class="label" for="totalPages">عدد صفحات المصحف</label>
+            <input id="totalPages" class="input" type="number" inputmode="numeric" min="1" max="2000" step="1" value="604">
+          </div>
+          <div class="field">
+            <label class="label" for="totalJuz">عدد الأجزاء</label>
+            <input id="totalJuz" class="input" type="number" inputmode="numeric" min="1" max="60" step="1" value="30">
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="startDate">تاريخ البدء</label>
+          <input id="startDate" class="input" type="date">
+        </div>
+      </details>
+      <p class="hint center warn" id="setupErr" hidden></p>
+      <button class="btn primary" type="submit" id="setupSubmit">ابدأ الختمة</button>
+      <p class="hint center" id="setupCancelWrap" hidden><button type="button" class="link" id="setupCancel">رجوع</button></p>
+    </form>
+  </main>
+
+  <main id="app" hidden>
+    <section class="card">
+      <div class="card-head">
+        <span class="kicker">تقدّم الختمة</span>
+        <span class="pill" id="juzPill">الجزء ١</span>
+      </div>
+      <div class="figure">
+        <span class="big" id="readNum">٠</span>
+        <span class="unit">صفحة مقروءة من <b id="totalNum">٦٠٤</b></span>
+      </div>
+      <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+      <div class="meta">
+        <span id="pctText">٠٪</span>
+        <span id="remainText">المتبقي ٦٠٤ صفحة</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <span class="kicker">ورد اليوم</span>
+      <div class="figure" style="margin-top:6px">
+        <span class="big" id="todayPages">٢٠</span>
+        <span class="unit">صفحة</span>
+      </div>
+      <div class="range" id="todayRange">من صفحة ١ إلى صفحة ٢٠</div>
+      <div id="todayAction" style="margin-top:14px"></div>
+      <p class="hint" id="catchUp" hidden></p>
+    </section>
+
+    <section class="card">
+      <div class="stat">
+        <span class="stat-k">المتبقي</span>
+        <span class="stat-v" id="stRemain">—</span>
+      </div>
+      <div class="stat">
+        <span class="stat-k">الختمة المتوقعة</span>
+        <span class="stat-v" id="stFinish">—</span>
+      </div>
+      <div class="stat">
+        <span class="stat-k">موقفك من الخطة</span>
+        <span class="stat-v" id="stDelta">—</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head" style="margin-bottom:6px">
+        <span class="kicker">الخطة</span>
+        <button class="link" id="editPlan" type="button">تعديل</button>
+      </div>
+      <p class="plan-text" id="planText"></p>
+    </section>
+
+    <section class="card">
+      <div class="card-head" style="margin-bottom:0">
+        <span class="kicker">السجل</span>
+        <button class="link" id="toggleLogForm" type="button">تسجيل يوم</button>
+      </div>
+      <form id="logForm" hidden novalidate style="margin-top:12px">
+        <div class="row2">
+          <div class="field">
+            <label class="label" for="logDate">التاريخ</label>
+            <input id="logDate" class="input" type="date" required>
+          </div>
+          <div class="field">
+            <label class="label" for="logPages">عدد الصفحات</label>
+            <input id="logPages" class="input" type="number" inputmode="numeric" min="0" step="1" required>
+          </div>
+        </div>
+        <p class="hint" style="margin:0 0 12px" id="logHint"></p>
+        <button class="btn primary" type="submit" style="font-size:16px;padding:15px">حفظ</button>
+        <p class="hint center" style="margin-top:8px">
+          <button type="button" class="link" id="logCancel">إلغاء</button>
+          <span id="logDeleteWrap" hidden> · <button type="button" class="link" id="logDelete" style="color:#8c3a2e">حذف هذا اليوم</button></span>
+        </p>
+      </form>
+      <ul class="loglist" id="logList"></ul>
+    </section>
+
+    <section class="card">
+      <button class="btn ghost" id="btnExport" type="button">تصدير نسخة من البيانات</button>
+      <div style="height:8px"></div>
+      <button class="btn ghost" id="btnImport" type="button">استيراد نسخة</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <div style="height:8px"></div>
+      <button class="btn ghost danger" id="btnReset" type="button">بدء ختمة جديدة</button>
+    </section>
+
+    <p class="foot">بياناتك محفوظة في هذا الجهاز وحده.</p>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js" defer></script>
+</body>
+</html>
