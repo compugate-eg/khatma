@@ -102,6 +102,30 @@
   .logrow.today .d{font-weight:700}
   .logrow:active{background:#f7f2e7}
   .empty{color:var(--muted);font-size:14px;padding:8px 0 2px}
+  /* mushaf reader */
+  .rdr-top{position:sticky;top:0;z-index:10;background:var(--bg);padding:2px 0 10px;border-bottom:1px solid var(--line)}
+  .rdr-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .rdr-back{background:none;border:none;font-family:inherit;font-size:15px;color:var(--green);font-weight:600;padding:8px 4px;cursor:pointer}
+  .rdr-meta{font-size:13px;color:var(--muted)}
+  .rdr-surah{font-size:16px;font-weight:600;text-align:center;margin-top:4px;min-height:1.2em}
+  .rdr-portion{font-size:12.5px;color:var(--muted);text-align:center;margin-top:2px;min-height:1em}
+  .mushaf{
+    font-family:"Noto Naskh Arabic","Amiri Quran","Amiri","Geeza Pro","Traditional Arabic",serif;
+    font-size:1.5rem;line-height:2.35;text-align:justify;color:#1d1a15;padding:16px 2px 6px;
+  }
+  .mushaf .an{color:var(--green);font-size:.8em;white-space:nowrap;padding:0 .08em}
+  .surah-band{
+    text-align:center;font-size:1.02rem;font-weight:600;color:var(--green);
+    background:var(--green-soft);border-radius:10px;padding:9px 6px;margin:16px 0 12px;
+    font-family:inherit;line-height:1.6;
+  }
+  .rdr-pageno{text-align:center;color:var(--muted);font-size:13px;padding:16px 0 2px;border-top:1px solid var(--line);margin-top:10px}
+  .rdr-src{text-align:center;color:var(--muted);font-size:11px;line-height:1.7;padding:6px 8px 2px}
+  .rdr-state{color:var(--muted);font-size:14.5px;text-align:center;padding:40px 12px}
+  .rdr-bar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 calc(12px + env(safe-area-inset-bottom))}
+  .rdr-nav{display:flex;gap:8px;margin-top:8px}
+  .rdr-nav .btn{flex:1 1 0;padding:12px 8px;font-size:14.5px}
+  .rdr-nav .btn:disabled{opacity:.4}
   /* setup */
   .field{margin:0 0 14px}
   .label{display:block;font-size:13.5px;color:var(--muted);font-weight:600;margin-bottom:7px}
@@ -212,6 +236,23 @@
     </section>
 
     <section class="card">
+      <div class="card-head">
+        <span class="kicker">المصحف</span>
+        <span class="pill" id="posPill">لم تبدأ</span>
+      </div>
+      <p class="plan-text" id="posText"></p>
+      <button class="btn primary" id="btnOpenReader" type="button" style="margin-top:12px">افتح المصحف</button>
+      <p class="hint center" style="margin-top:8px"><button class="link" id="btnJump" type="button">فتح صفحة محددة</button></p>
+      <form id="jumpForm" hidden style="margin-top:6px">
+        <div class="field" style="margin-bottom:10px">
+          <label class="label" for="jumpPage">رقم الصفحة</label>
+          <input id="jumpPage" class="input" type="number" inputmode="numeric" min="1" step="1" placeholder="مثال: ٢١٣">
+        </div>
+        <button class="btn primary" type="submit" style="font-size:16px;padding:14px">فتح الصفحة</button>
+      </form>
+    </section>
+
+    <section class="card">
       <div class="stat">
         <span class="stat-k">المتبقي</span>
         <span class="stat-v" id="stRemain">—</span>
@@ -269,9 +310,30 @@
       <button class="btn ghost danger" id="btnReset" type="button">بدء ختمة جديدة</button>
     </section>
 
-    <p class="foot">بياناتك محفوظة في هذا الجهاز وحده.</p>
+    <p class="foot">بياناتك محفوظة في هذا الجهاز وحده.<br>نص المصحف من مشروع تنزيل (Tanzil.net) عبر api.alquran.cloud، الرسم العثماني.</p>
   </main>
 </div>
+
+  <section id="reader" hidden>
+    <div class="rdr-top">
+      <div class="rdr-row">
+        <button class="rdr-back" id="rdrBack" type="button">رجوع</button>
+        <span class="rdr-meta" id="rdrMeta">صفحة ١</span>
+        <span class="rdr-meta" id="rdrJuz"></span>
+      </div>
+      <div class="rdr-surah" id="rdrSurah"></div>
+      <div class="rdr-portion" id="rdrPortion"></div>
+    </div>
+    <div id="rdrBody"></div>
+    <div class="rdr-bar">
+      <button class="btn primary" id="rdrStop" type="button">وقفت هنا</button>
+      <div class="rdr-nav">
+        <button class="btn ghost" id="rdrPrev" type="button">الصفحة السابقة</button>
+        <button class="btn ghost" id="rdrNext" type="button">الصفحة التالية</button>
+      </div>
+    </div>
+  </section>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="app.js" defer></script>

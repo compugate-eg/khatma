@@ -66,6 +66,8 @@
     var tj = Math.round(Number(s && s.totalJuz));
     out.totalJuz = (isFinite(tj) && tj >= 1 && tj <= 60) ? tj : 30;
     if (s && isISODate(s.startDate)) out.startDate = s.startDate;
+    var rp = s && s.reader ? Math.round(Number(s.reader.page)) : NaN;
+    if (isFinite(rp) && rp >= 1) out.reader = { page: Math.min(out.totalPages, rp) };
     if (s && s.logs && typeof s.logs === "object") {
       Object.keys(s.logs).forEach(function (k) {
         if (!isISODate(k)) return;
@@ -134,9 +136,11 @@
     var dayIdxRaw = daysBetween(s.startDate, todayISO) + 1;
     var dayIdx = Math.max(1, dayIdxRaw);
     var target = dailyTargetAt(s, dayIdx);
+    var cumToday = plannedCum(s, Math.min(dayIdx, d));
     var done = remaining === 0;
     var from = done ? T : nextPage;
-    var to = done ? T : Math.min(T, nextPage + target - 1);
+    var eff = (!done && nextPage <= cumToday) ? Math.min(target, cumToday - nextPage + 1) : target;
+    var to = done ? T : Math.min(T, nextPage + eff - 1);
     var portionPages = done ? 0 : (to - from + 1);
     var expected = plannedCum(s, Math.min(dayIdx, d));
     var delta = read - expected;
@@ -200,7 +204,7 @@
       action.innerHTML = '<button class="btn primary" type="button" id="btnDone">أتممت ورد اليوم (' + fmt(c.portionPages) + ' صفحة)</button>';
       var bd = el("btnDone");
       if (bd) bd.addEventListener("click", function () {
-        state.logs[today] = c.portionPages;
+        state.logs[today] = (state.logs[today] || 0) + c.portionPages;
         saveState();
         render();
         toast("تم تسجيل ورد اليوم");
@@ -239,6 +243,7 @@
     }
 
     el("planText").innerHTML = planSentence();
+    renderMushafCard();
 
     renderLog(today);
   }
@@ -510,6 +515,158 @@
       navigator.serviceWorker.register("sw.js").catch(function () {});
     });
   }
+
+  /* ---------- mushaf reader ---------- */
+  var API_BASE = "https://api.alquran.cloud/v1/page/";
+  var EDITION = "quran-uthmani";
+  var PKEY = "khatma.p.";
+  var readerPage = 0;
+  var rdrHistory = false;
+
+  function esc(x) {
+    return String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function cacheGet(n) {
+    try { var raw = localStorage.getItem(PKEY + n); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  }
+  function cacheSet(n, d) {
+    try { localStorage.setItem(PKEY + n, JSON.stringify(d)); } catch (e) {}
+  }
+  function fetchPage(n) {
+    return fetch(API_BASE + n + "/" + EDITION, { mode: "cors" }).then(function (r) {
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    }).then(function (j) {
+      if (!j || !j.data || !j.data.ayahs || !j.data.ayahs.length) throw new Error("bad payload");
+      var d = j.data;
+      var out = {
+        number: d.number, juz: d.juz,
+        ayahs: d.ayahs.map(function (a) {
+          return { t: a.text, n: a.numberInSurah, s: a.surah.number, sn: a.surah.name };
+        })
+      };
+      cacheSet(n, out);
+      return out;
+    });
+  }
+
+  function paintPage(n, d) {
+    var first = d.ayahs[0];
+    el("rdrSurah").textContent = first.sn || "";
+    el("rdrJuz").textContent = "الجزء " + fmt(d.juz);
+    var html = '<div class="mushaf">';
+    d.ayahs.forEach(function (a) {
+      var t = a.t || "";
+      if (t.charCodeAt(0) === 0xFEFF) t = t.slice(1);
+      if (a.n === 1) html += '<div class="surah-band">' + esc(a.sn) + "</div>";
+      html += '<span class="ayah">' + esc(t) + ' <span class="an">﴿' + fmt(a.n) + "﴾</span></span> ";
+    });
+    html += "</div>";
+    html += '<div class="rdr-pageno">' + fmt(n) + "</div>";
+    html += '<div class="rdr-src">النص: مشروع تنزيل Tanzil.net عبر api.alquran.cloud · الرسم العثماني</div>';
+    el("rdrBody").innerHTML = html;
+    el("rdrPrev").disabled = n <= 1;
+    el("rdrNext").disabled = n >= state.totalPages;
+  }
+
+  function drawPage(n) {
+    readerPage = n;
+    el("rdrMeta").textContent = "صفحة " + fmt(n);
+    var c = compute(state, localISO(new Date()));
+    el("rdrPortion").textContent = c.done ? "" : "ورد اليوم: من صفحة " + fmt(c.from) + " إلى صفحة " + fmt(c.to);
+    window.scrollTo(0, 0);
+    var cached = cacheGet(n);
+    if (cached) { paintPage(n, cached); return; }
+    el("rdrSurah").textContent = "";
+    el("rdrJuz").textContent = "";
+    el("rdrBody").innerHTML = '<p class="rdr-state">جارٍ فتح الصفحة…</p>';
+    fetchPage(n).then(function (d) {
+      if (readerPage === n) paintPage(n, d);
+    }).catch(function () {
+      if (readerPage !== n) return;
+      el("rdrBody").innerHTML = '<p class="rdr-state">تعذّر فتح الصفحة. تحتاج اتصالًا بالإنترنت في أول مرة تُفتح فيها الصفحة، ثم تُحفظ وتُقرأ دون إنترنت.</p>';
+      var b = document.createElement("button");
+      b.className = "btn ghost";
+      b.type = "button";
+      b.textContent = "إعادة المحاولة";
+      b.addEventListener("click", function () { drawPage(n); });
+      el("rdrBody").appendChild(b);
+    });
+  }
+
+  function openReader(page) {
+    if (!state) return;
+    var c = compute(state, localISO(new Date()));
+    var n = Math.round(Number(page));
+    if (!isFinite(n) || n < 1) n = state.reader && state.reader.page ? state.reader.page : c.from;
+    n = Math.max(1, Math.min(state.totalPages, n));
+    el("app").hidden = true;
+    el("setup").hidden = true;
+    el("reader").hidden = false;
+    if (!rdrHistory) { try { history.pushState({ khatmaReader: 1 }, ""); rdrHistory = true; } catch (e) {} }
+    drawPage(n);
+  }
+  function closeReader(fromPop) {
+    el("reader").hidden = true;
+    el("app").hidden = false;
+    render();
+    window.scrollTo(0, 0);
+    if (!fromPop && rdrHistory) { rdrHistory = false; try { history.back(); } catch (e) {} }
+  }
+  function saveStop() {
+    if (!readerPage || !state) return;
+    var p = Math.max(1, Math.min(state.totalPages, readerPage));
+    var today = localISO(new Date());
+    var cur = state.logs[today] || 0;
+    var others = totalRead(state) - cur;
+    if (!state.reader) state.reader = {};
+    state.reader.page = p;
+    var need = p - others;
+    if (need > cur) {
+      state.logs[today] = need;
+      saveState();
+      toast("حُفظ الموضع: صفحة " + fmt(p) + " · أُضيف " + pagesWord(need - cur) + " إلى ورد اليوم");
+    } else {
+      saveState();
+      toast("حُفظ الموضع: صفحة " + fmt(p));
+    }
+  }
+  function renderMushafCard() {
+    var has = !!(state.reader && state.reader.page);
+    var p = has ? state.reader.page : 0;
+    el("posPill").textContent = has ? "صفحة " + fmt(p) : "لم تبدأ";
+    el("posText").innerHTML = has
+      ? "آخر موضع وقفت عليه: صفحة " + fmt(p) + " · الجزء " + fmt(juzOfPage(state, p))
+      : "افتح المصحف واقرأ من حيث شئت، واضغط «وقفت هنا» ليُحفظ موضعك بدقة.";
+    el("btnOpenReader").textContent = has ? "متابعة القراءة" : "افتح المصحف";
+  }
+
+  el("btnOpenReader").addEventListener("click", function () {
+    var c = compute(state, localISO(new Date()));
+    openReader(state.reader && state.reader.page ? state.reader.page : c.from);
+  });
+  el("rdrBack").addEventListener("click", function () { closeReader(false); });
+  el("rdrPrev").addEventListener("click", function () { if (readerPage > 1) drawPage(readerPage - 1); });
+  el("rdrNext").addEventListener("click", function () { if (readerPage < state.totalPages) drawPage(readerPage + 1); });
+  el("rdrStop").addEventListener("click", saveStop);
+  el("btnJump").addEventListener("click", function () {
+    var f = el("jumpForm");
+    f.hidden = !f.hidden;
+    if (!f.hidden) {
+      el("jumpPage").value = state.reader && state.reader.page ? state.reader.page : "";
+      try { el("jumpPage").focus(); } catch (e) {}
+    }
+  });
+  el("jumpForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var v = Math.round(Number(el("jumpPage").value));
+    if (!isFinite(v) || v < 1 || v > state.totalPages) { toast("أدخل رقم صفحة بين ١ و " + fmt(state.totalPages)); return; }
+    el("jumpForm").hidden = true;
+    openReader(v);
+  });
+  window.addEventListener("popstate", function () {
+    if (!el("reader").hidden) { rdrHistory = false; closeReader(true); }
+  });
 
   /* ---------- boot ---------- */
   state = loadState();
