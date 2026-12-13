@@ -541,7 +541,7 @@
       if (!j || !j.data || !j.data.ayahs || !j.data.ayahs.length) throw new Error("bad payload");
       var d = j.data;
       var out = {
-        number: d.number, juz: d.juz,
+        number: d.number, juz: d.ayahs[0] ? d.ayahs[0].juz : null,
         ayahs: d.ayahs.map(function (a) {
           return { t: a.text, n: a.numberInSurah, s: a.surah.number, sn: a.surah.name };
         })
@@ -551,15 +551,18 @@
     });
   }
 
+  function mushafJuz(p) {
+    return juzOfPage({ totalPages: MUSHAF_PAGES, totalJuz: 30 }, p);
+  }
   function paintPage(n, d) {
     var first = d.ayahs[0];
     el("rdrSurah").textContent = first.sn || "";
-    el("rdrJuz").textContent = "الجزء " + fmt(d.juz);
+    el("rdrJuz").textContent = "الجزء " + fmt(mushafJuz(n));
     var html = '<div class="mushaf">';
     d.ayahs.forEach(function (a) {
       var t = a.t || "";
       if (t.charCodeAt(0) === 0xFEFF) t = t.slice(1);
-      if (a.n === 1) html += '<div class="surah-band">' + esc(a.sn) + "</div>";
+      if (a.n === 1 && a !== first) html += '<div class="surah-band">' + esc(a.sn) + "</div>";
       html += '<span class="ayah">' + esc(t) + ' <span class="an">﴿' + fmt(a.n) + "﴾</span></span> ";
     });
     html += "</div>";
